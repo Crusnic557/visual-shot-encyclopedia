@@ -1,0 +1,165 @@
+/* The film set: one street, one courier in a yellow raincoat, one take-apart camera.
+   Every live example on the page points a camera at this same set. */
+'use strict';
+function makeStage() {
+  const T = THREE, W = 1280, H = 720, rad = d => d * Math.PI / 180;
+  const R = new T.WebGLRenderer({ antialias: true, alpha: true });
+  R.setPixelRatio(1); R.setSize(W, H, false);
+  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
+  R.localClippingEnabled = true; R.setClearColor(0, 0);
+  const scene = new T.Scene(), root = scene;
+  const persp = new T.PerspectiveCamera(38, W / H, .02, 260), orth = new T.OrthographicCamera(-1, 1, 1, -1, -80, 200);
+  let cam = persp, osize = 5;
+
+  /* ---------- small builders ---------- */
+  const cache = {}, lam = c => cache[c] || (cache[c] = new T.MeshLambertMaterial({ color: c }));
+  const std = (c, r = .6, m = 0, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
+  const put = (p, g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m.isMaterial ? m : lam(m)); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
+  const box = (p, w, h, d, m, x, y, z) => put(p, new T.BoxGeometry(w, h, d), m, x, y, z);
+  const cyl = (p, a, b, h, m, x, y, z, n = 24) => put(p, new T.CylinderGeometry(a, b, h, n), m, x, y, z);
+  const sph = (p, r, m, x, y, z) => put(p, new T.SphereGeometry(r, 28, 20), m, x, y, z);
+  const grp = (p, x = 0, y = 0, z = 0) => { const g = new T.Group(); g.position.set(x, y, z); p.add(g); return g; };
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  /* ---------- the street ---------- */
+  const city = grp(root), rowL = grp(city), rowR = grp(city);
+  const winM = new T.MeshLambertMaterial({ color: '#24506b' }), flat = (w, d, c, x, y, z) => { const o = box(city, w, .02, d, c, x, y, z); o.castShadow = false; return o; };
+  flat(300, 300, '#eec7a8', 0, -.03, 0); flat(6.4, 90, '#5f7d8c', 0, 0, -10);
+  for (const s of [-1, 1]) { const k = box(city, 2, .12, 90, '#f3dcc6', s * 4.2, .05, -10); k.castShadow = false; }
+  for (let i = -3; i <= 3; i++) flat(.46, 2.6, '#ffffff', i * .86, .012, 0);
+  for (let z = -46; z < 30; z += 3) if (Math.abs(z) > 2.4) flat(.12, 1.4, '#ffffff', 0, .012, z);
+  const pal = ['#e8604c', '#f6e3c5', '#4f9a94', '#f2a07b', '#38708f', '#fbf3e6', '#d9788a'];
+  for (const [row, s] of [[rowL, -1], [rowR, 1]]) {
+    const M = []; let z = 26, i = s > 0 ? 2 : 0;
+    while (z > -50) {
+      const w = 4.6 + rnd() * 2.4, h = 4.2 + rnd() * 4.4, c = pal[i++ % pal.length], zc = z - w / 2;
+      box(row, 5, h, w - .06, c, s * 7.7, h / 2, zc); box(row, 5.3, .22, w + .05, '#fff7ea', s * 7.7, h + .1, zc);
+      const n = Math.floor(w / 1.35), f = Math.floor((h - 2.4) / 1.55);
+      for (let a = 0; a < n; a++) for (let b = 0; b < f; b++) M.push([s * 5.19, 3.15 + b * 1.55, zc + (a - (n - 1) / 2) * 1.35, 1, 1]);
+      M.push([s * 5.19, 1.25, zc + .6, 1.5, 3.2]); box(row, .1, 2, .9, '#2b3440', s * 5.17, 1.05, zc - w / 2 + .85);
+      if (i % 2) { const a = box(row, 1, .08, w * .8, i % 4 > 1 ? '#e8604c' : '#ffffff', s * 4.8, 2.35, zc); a.rotation.z = s * .32; }
+      z -= w;
+    }
+    const im = new T.InstancedMesh(new T.BoxGeometry(.06, .95, .7), winM, M.length), q = new T.Matrix4();
+    M.forEach((v, k) => im.setMatrixAt(k, q.makeScale(1, v[3], v[4]).setPosition(v[0], v[1], v[2]))); im.frustumCulled = false; row.add(im);
+  }
+  const bulb = new T.MeshLambertMaterial({ color: '#fff6da' });
+  for (const s of [-1, 1]) for (let z = 16; z > -40; z -= 9) {
+    const x = s * 3.55, zz = z + (s > 0 ? 3 : 0);
+    cyl(city, .05, .07, 3.5, '#2b3440', x, 1.8, zz, 10); sph(city, .19, bulb, x, 3.65, zz);
+    cyl(city, .09, .12, 1.3, '#7a5644', x + s * .5, .7, zz - 4, 8);
+    const l = put(city, new T.IcosahedronGeometry(.85, 1), '#5fae7b', x + s * .5, 2, zz - 4); l.scale.y = 1.15;
+  }
+  { const g = grp(city, 0, 0, -52); box(g, 5, 13, 5, '#fbf3e6', 0, 6.5, 0); put(g, new T.ConeGeometry(4.2, 4, 4), '#e8604c', 0, 15, 0).rotation.y = Math.PI / 4;
+    const f = cyl(g, 1.5, 1.5, .2, '#ffffff', 0, 10.4, 2.6, 40); f.rotation.x = Math.PI / 2; box(g, .16, 1.1, .1, '#2b3440', 0, 10.8, 2.8); box(g, .8, .16, .1, '#2b3440', .3, 10.4, 2.8); }
+  const parasol = grp(city, 4.05, 0, 3.2);
+  cyl(parasol, .03, .03, 2.4, '#fff7ea', 0, 1.2, 0, 8); cyl(parasol, .45, .45, .05, '#fff7ea', 0, .85, 0);
+  for (let i = 0; i < 10; i++) { const o = put(parasol, new T.ConeGeometry(1.05, .5, 6, 1, true, i * Math.PI / 5, Math.PI / 5), new T.MeshLambertMaterial({ color: i % 2 ? '#ffffff' : '#e8604c', side: 2 }), 0, 2.45, 0); o.receiveShadow = false; }
+  const clouds = grp(city); for (let i = 0; i < 9; i++) { const g = grp(clouds, -34 + i * 9, 19 + (i % 3) * 3.4, -58 - (i % 2) * 8); for (let k = 0; k < 4; k++) { const s = sph(g, 1.6 + (k % 2) * .8, '#ffffff', k * 1.8, (k % 2) * .5, 0); s.scale.y = .6; s.castShadow = false; } }
+
+  /* ---------- the van ---------- */
+  const van = grp(root); { box(van, 1.7, 1.35, 3.4, '#2f9c95', 0, 1.1, 0); box(van, 1.66, .7, .9, '#2f9c95', 0, .78, 1.95); box(van, 1.5, .55, .08, winM, 0, 1.42, 1.72);
+    box(van, 1.74, .16, 3.44, '#ffffff', 0, 1.02, 0); for (const x of [-.82, .82]) for (const z of [-1.1, 1.5]) { const w = cyl(van, .33, .33, .2, '#222a33', x, .34, z); w.rotation.z = Math.PI / 2; } for (const x of [-.55, .55]) sph(van, .11, bulb, x, .8, 2.38); }
+
+  /* ---------- people and dog ---------- */
+  const skin = std('#c98a64', .7), white = std('#ffffff', .35), dark = std('#1b1a1c', .25);
+  function person(coatC, trimC, hairC, irisC) {
+    const g = grp(root), coat = std(coatC, .55, 0, { side: 2 }), trim = std(trimC, .6), hair = std(hairC, .8), P = { g };
+    const limb = (x, y) => grp(g, x, y, 0);
+    for (const s of [-1, 1]) {
+      const l = P[s < 0 ? 'legL' : 'legR'] = limb(s * .1, .62); cyl(l, .075, .065, .5, '#2f3e55', 0, -.25, 0); box(l, .14, .13, .26, '#23303f', 0, -.55, .04);
+      const a = P[s < 0 ? 'armL' : 'armR'] = limb(s * .22, 1.25); cyl(a, .068, .078, .5, coat, 0, -.25, 0, 18); sph(a, .055, skin, 0, -.54, 0); sph(a, .075, coat, 0, 0, 0); a.rotation.z = s * .2;
+    }
+    cyl(g, .2, .34, .78, coat, 0, .9, 0, 30); const sh = sph(g, .22, coat, 0, 1.24, 0); sh.scale.set(1.1, .55, .85);
+    for (let i = 0; i < 4; i++) { const b = sph(g, .02, trim, 0, 1.14 - i * .17, .23 + i * .03); b.scale.z = .6; }
+    const sc = put(g, new T.TorusGeometry(.115, .048, 10, 26), trim, 0, 1.345, .01); sc.rotation.x = Math.PI / 2;
+    box(g, .34, .44, .18, trim, 0, 1.02, -.3);
+    const hd = P.head = grp(g, 0, 1.53, 0);
+    const f = sph(hd, .165, skin, 0, 0, 0); f.scale.set(1, 1.12, 1);
+    const hood = put(hd, new T.SphereGeometry(.212, 40, 26, Math.PI / 2 + 1.12, Math.PI * 2 - 2.24), coat, 0, .008, -.02); hood.scale.set(1, 1.1, 1.04);
+    const hr = put(hd, new T.SphereGeometry(.176, 30, 14, 0, Math.PI * 2, 0, .98), hair, 0, .022, .0); hr.scale.set(1, 1.1, 1.02); hr.rotation.x = -.16;
+    P.eyes = [];
+    for (const s of [-1, 1]) {
+      const e = grp(hd, s * .058, .012, .146); P.eyes.push(e); e.rotation.y = s * .3;
+      const w = sph(e, .029, white, 0, 0, 0); w.scale.set(1.12, .86, .5); const ir = sph(e, .0165, std(irisC, .3), 0, 0, .0085); ir.scale.z = .45; const pu = sph(e, .0085, dark, 0, 0, .0135); pu.scale.z = .4; const hl = sph(e, .0035, white, .006, .007, .0172); hl.castShadow = false;
+      const br = box(hd, .062, .011, .014, hair, s * .06, .06, .153); br.rotation.set(0, s * .36, -s * .1); sph(hd, .021, std('#d97f66', .8), s * .092, -.05, .124).scale.z = .35;
+    }
+    sph(hd, .021, skin, 0, -.026, .168); const mo = put(hd, new T.TorusGeometry(.03, .0055, 8, 18, Math.PI * .8), std('#8d3f35', .7), 0, -.062, .153); mo.rotation.z = Math.PI * 1.1;
+    const c = P.cam = grp(g, 0, 1.02, .335); box(c, .2, .125, .075, std('#2a2f38', .5), 0, 0, 0); box(c, .2, .03, .077, std('#e9e4da', .5), 0, .062, 0); const ln = cyl(c, .047, .05, .07, std('#14171c', .35), 0, -.004, .06); ln.rotation.x = Math.PI / 2; const gl = cyl(c, .034, .034, .006, std('#6fc3e0', .08, .3), 0, -.004, .097); gl.rotation.x = Math.PI / 2; cyl(c, .014, .014, .02, std('#ff4a36', .4), .065, .085, 0); for (const s of [-1, 1]) { const st = cyl(g, .007, .007, .36, std('#5a3a2c', .8), s * .1, 1.2, .24, 6); st.rotation.set(-.42, 0, s * .16); }
+    return P;
+  }
+  const A = person('#ffc219', '#e8472f', '#2c1d18', '#3a7d8c'), B = person('#3557b7', '#ffffff', '#7a3b1e', '#5b7a35');
+  const dog = grp(root); { const c = std('#a8683f', .8), b = put(dog, new T.CapsuleGeometry(.12, .3, 6, 14), c, 0, .33, 0); b.rotation.x = Math.PI / 2; const h = dog.head = grp(dog, 0, .5, .26); sph(h, .115, c, 0, 0, 0); const n = sph(h, .06, '#f3dcc6', 0, -.03, .1); n.scale.z = 1.2; sph(h, .02, dark, 0, -.01, .17); for (const s of [-1, 1]) { sph(h, .014, dark, s * .045, .035, .1); const e = sph(h, .05, '#6d3d22', s * .1, .03, -.01); e.scale.set(.5, 1.4, .8); for (const z of [-.16, .16]) cyl(dog, .03, .028, .28, c, s * .07, .14, z, 8); } dog.tail = grp(dog, 0, .42, -.27); const t = cyl(dog.tail, .012, .025, .24, c, 0, .09, -.05, 8); t.rotation.x = -.5; }
+
+  /* ---------- the take-apart camera ---------- */
+  const prod = grp(root), parts = []; const PM = { shell: std('#ece7dc', .5, .05, { side: 2 }), blk: std('#23272e', .45, .1, { side: 2 }), ring: std('#aab2b8', .28, .75, { side: 2 }), glass: std('#7fd0ea', .05, .1, { transparent: true, opacity: .55 }), red: std('#ff4a36', .4), pcb: std('#1f7f73', .55), gold: std('#e8b43c', .35, .5), bat: std('#ffc219', .5) };
+  const rr = (w, h, d, r, hole) => { const s = new T.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); if (hole) { const c = new T.Path(); hole(c); s.holes.push(c); } const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 3, curveSegments: 18 }); g.translate(0, 0, -d / 2); return g; };
+  const part = (z, off, fx, fy) => { const g = grp(prod); parts.push({ g, z, off, fx, fy }); return g; }, tube = (p, r1, r2, d, m, z = 0) => { const o = put(p, new T.LatheGeometry([[r2, -d / 2], [r1, -d / 2], [r1, d / 2], [r2, d / 2], [r2, -d / 2]].map(a => new T.Vector2(a[0], a[1])), 48), m, 0, 0, z); o.rotation.x = Math.PI / 2; return o; }, disc = (p, r, m, z, bulge = .3) => { const o = sph(p, r, m, 0, 0, z); o.scale.z = bulge; return o; };
+  { const back = part(-.3, -1.35, -2, -.78); put(back, rr(1.7, 1.06, .1, .14), PM.shell); put(back, rr(.95, .62, .02, .05), PM.blk, -.2, 0, -.08);
+    const pcb = part(-.14, -.72, -.15, -.78); put(pcb, rr(1.3, .8, .02, .05), PM.pcb); box(pcb, .4, .3, .05, PM.blk, 0, 0, .05); box(pcb, .3, .2, .02, PM.glass, 0, 0, .085); for (let i = 0; i < 6; i++) box(pcb, .06, .12, .05, PM.gold, -.5 + i * .055, -.3, .04); for (const x of [.38, .5]) cyl(pcb, .04, .04, .08, PM.ring, x, .25, .05).rotation.x = Math.PI / 2;
+    const bat = part(-.02, -.28, 2.75, -.78); put(bat, rr(.34, .74, .13, .05), PM.bat, -.55, 0, 0); box(bat, .16, .05, .08, PM.ring, -.55, .4, 0);
+    const mid = part(0, .1, -2, .7); put(mid, rr(1.7, 1.06, .42, .14, c => { c.moveTo(-.76, -.44); c.lineTo(-.76, .44); c.lineTo(.76, .44); c.lineTo(.76, -.44); }), PM.shell);
+    const dial = part(0, .1, -.27, -.65); cyl(dial, .15, .15, .1, PM.ring, .55, .62, 0, 36); cyl(dial, .09, .09, .09, PM.red, .24, .61, 0, 30); box(dial, .34, .1, .2, PM.blk, -.3, .61, 0);
+    const fr = part(.3, .75, -.1, .7); put(fr, rr(1.7, 1.06, .1, .14, c => c.absarc(.06, -.03, .36, 0, Math.PI * 2, true)), PM.blk); const v = sph(fr, .07, PM.glass, -.62, .32, .06); v.scale.z = .4;
+    const l = (z, off, fx, fy, fn) => { const g = part(z, off, fx, fy), q = grp(g, .06, -.03, 0); fn(q); };
+    l(.36, 1.3, 1.25, .73, g => { tube(g, .4, .3, .2, PM.ring); disc(g, .29, PM.glass, 0); }); l(.56, 1.85, 2.15, .73, g => { tube(g, .37, .28, .2, PM.blk); for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, b = box(g, .02, .02, .17, PM.ring, Math.cos(a) * .375, Math.sin(a) * .375, 0); b.rotation.z = a; } }); l(.74, 2.4, 1.25, -.75, g => { tube(g, .34, .25, .16, PM.ring); disc(g, .25, PM.glass, .03, .35); }); }
+  prod.position.y = .8;
+
+  /* ---------- extra pieces for single entries ---------- */
+  const corner = grp(root); { box(corner, 6, 6.6, 6, '#e8604c', 0, 3.3, 0); box(corner, 6.4, .26, 6.4, '#fff7ea', 0, 6.7, 0); for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) { const y = 1.5 + b * 1.85; box(corner, .85, 1.1, .08, winM, -2.1 + a * 1.4, y, 3.01); box(corner, .08, 1.1, .85, winM, 3.01, y, -2.1 + a * 1.4); } }
+  const arch = grp(root), leaves = grp(root); { const c = lam('#3a2c3f'); box(arch, 3, 5, .3, c, -2.05, 1.5, 0); box(arch, 3, 5, .3, c, 2.05, 1.5, 0); box(arch, 1.2, 2, .3, c, 0, 2.88, 0); for (let i = 0; i < 9; i++) { const a = put(leaves, new T.IcosahedronGeometry(.16 + rnd() * .1, 1), i % 2 ? '#3f8a5f' : '#2f6f4d', -.82 + (i % 3) * .11, .78 + i * .085, 0); a.scale.set(1.2, .8, .5); } }
+  const floor = put(root, new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ opacity: .22 })); floor.rotation.x = -Math.PI / 2; floor.castShadow = false;
+  const wall = put(root, new T.PlaneGeometry(14, 9), std('#e7d8cb', .9), 0, 2, -.95); wall.castShadow = false;
+  const ball = sph(root, .16, std('#e8472f', .45), 0, 0, 0);
+
+  /* ---------- lights ---------- */
+  const hemi = new T.HemisphereLight(), key = new T.DirectionalLight(), fill = new T.DirectionalLight(), rim = new T.DirectionalLight(), p1 = new T.PointLight('#ff3fa0', 0, 14, 1.6), p2 = new T.PointLight('#8fc4ff', 0, 14, 1.6);
+  scene.add(hemi, key, key.target, fill, rim, p1, p2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0006; key.shadow.normalBias = .045;
+  const fog = new T.Fog('#fff', 30, 90), bg = new T.Color(); let L = [];
+  const from = (o, az, el, i, c, d = 20) => { o.position.set(d * Math.sin(rad(az)) * Math.cos(rad(el)), d * Math.sin(rad(el)), d * Math.cos(rad(az)) * Math.cos(rad(el))); o.intensity = i; o.color.set(c); if (i > 0) L.push({ az, el, c, k: o === key }); };
+  const amb = (s, g, i) => { hemi.color.set(s); hemi.groundColor.set(g); hemi.intensity = i; };
+  const sky = c => { bg.set(c); scene.background = bg; fog.color.set(c); };
+  const span = s => { const c = key.shadow.camera; if (c.right !== s) { c.left = c.bottom = -s; c.right = c.top = s; c.near = 1; c.far = 60; c.updateProjectionMatrix(); } };
+  const looks = {
+    day() { sky('#a6dcec'); amb('#e6f6ff', '#eec0a0', 1.75); from(key, 28, 55, 2.7, '#fff1d6'); },
+    golden() { sky('#ffc08a'); amb('#ffc7a0', '#a86a78', 1.35); from(key, 179, 19, 5.6, '#ff9a4d'); from(fill, -25, 18, 1, '#ffd2ac'); },
+    night() { sky('#161a3d'); amb('#5262c0', '#2a1838', .8); from(key, 20, 60, .25, '#8aa0ff'); p1.position.set(-1.7, 1.9, 1.3); p1.intensity = 13; p2.position.set(1.9, 1.7, .9); p2.intensity = 12; winM.emissive.set('#ffc66b'); bulb.emissive.set('#ffe2a8'); L = [{ az: -52, el: 20, c: '#ff3fa0' }, { az: 62, el: 20, c: '#28d3ff' }]; }
+  };
+
+  /* ---------- helpers that the entries use ---------- */
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, lerp = (a, b, p) => a + (b - a) * p;
+  const S = {
+    R, W, H, scene, A, B, dog, van, prod, parts, PM, city, rowR, rowL, corner, arch, leaves, wall, ball, clouds, key, fill, rim, floor, T, clamp, ease, lerp, rad, from, amb, sky, parasol,
+    get L() { return L; }, get cam() { return cam; }, tgt: new T.Vector3(),
+    reset() {
+      for (const o of [city, rowL, rowR, van, A.g, dog, A.head]) o.visible = true;
+      for (const o of [B.g, prod, corner, arch, leaves, wall, ball, floor]) o.visible = false;
+      city.position.set(0, 0, 0); clouds.position.x = 0; van.position.set(-1.7, 0, -10); van.rotation.y = 0; prod.rotation.set(0, 0, 0); prod.position.set(0, .8, 0);
+      for (const p of [A, B]) { p.g.position.set(0, 0, 0); p.g.rotation.set(0, 0, 0); p.g.scale.set(1, 1, 1); p.head.rotation.set(0, 0, 0); p.armL.rotation.set(0, 0, -.2); p.armR.rotation.set(0, 0, .2); p.legL.rotation.x = p.legR.rotation.x = 0; for (const e of p.eyes) e.scale.y = 1; }
+      dog.position.set(.85, 0, .15); dog.rotation.y = -.35; dog.head.rotation.set(0, 0, 0);
+      for (const p of parts) { p.g.position.set(0, 0, p.z); p.g.rotation.set(0, 0, 0); p.g.visible = true; }
+      for (const k in PM) { const m = PM[k]; m.wireframe = false; m.clippingPlanes = null; if (k !== 'glass') { m.transparent = false; m.opacity = 1; m.depthWrite = true; } else m.opacity = .55; }
+      wall.position.z = -.95; wall.material.color.set('#e7d8cb'); fill.intensity = rim.intensity = p1.intensity = p2.intensity = 0; winM.emissive.set(0); bulb.emissive.set(0); L = []; key.target.position.set(0, .8, 0); key.castShadow = true; key.shadow.radius = 2; span(13);
+      looks.day(); scene.fog = fog; persp.up.set(0, 1, 0); cam = persp;
+    },
+    lit(n) { L = []; fill.intensity = rim.intensity = 0; looks[n](); },
+    studio(c = '#bfe3ea', shadow = .22) { city.visible = van.visible = dog.visible = false; floor.visible = true; floor.material.opacity = shadow; scene.fog = null; bg.set(c); scene.background = bg; span(3); L = []; fill.intensity = rim.intensity = 0; amb('#ffffff', '#d8c4b6', 1.5); from(key, 35, 50, 2.6, '#fff4e0'); },
+    lights() { L = []; key.intensity = fill.intensity = rim.intensity = 0; },
+    at(px, py, pz, tx, ty, tz, fov = 38, roll = 0) { cam = persp; persp.fov = fov; persp.position.set(px, py, pz); S.tgt.set(tx, ty, tz); persp.lookAt(S.tgt); if (roll) persp.rotateZ(rad(roll)); const d = persp.position.distanceTo(S.tgt); fog.near = d + 22; fog.far = d + 95; },
+    /* az: degrees round the subject, 0 = in front. el: degrees above eye line. h: metres of scene that fill the frame height. */
+    look(az, el, h, y = 1.4, o = {}) {
+      const fov = o.fov || 38, d = h / (2 * Math.tan(rad(fov / 2))), x = o.x || 0, z = o.z || 0; persp.up.set(0, 1, 0); if (el > 85) persp.up.set(-Math.sin(rad(az)), 0, -Math.cos(rad(az)));
+      const c = Math.cos(rad(el)); if (Math.abs(Math.sin(rad(az))) * c * d > 4.6) (Math.sin(rad(az)) > 0 ? rowR : rowL).visible = false;
+      S.at(x + d * Math.sin(rad(az)) * c, Math.max(.06, y + d * Math.sin(rad(el))), z + d * Math.cos(rad(az)) * c, x, y, z, fov, o.roll || 0);
+    },
+    ortho(az, el, size, y = 1, x = 0, z = 0) { cam = orth; osize = size; const d = 30, c = Math.cos(rad(el)); orth.up.set(0, 1, 0); if (el > 85) orth.up.set(-Math.sin(rad(az)), 0, -Math.cos(rad(az))); orth.position.set(x + d * Math.sin(rad(az)) * c, y + d * Math.sin(rad(el)), z + d * Math.cos(rad(az)) * c); S.tgt.set(x, y, z); orth.lookAt(S.tgt); scene.fog = null; },
+    idle(t, p = A) { p.head.rotation.y = Math.sin(t * .9) * .13; p.head.rotation.x = Math.sin(t * .6) * .04; const b = (t % 2.7) < .13 ? .08 : 1; for (const e of p.eyes) e.scale.y = b; dog.tail.rotation.z = Math.sin(t * 13) * .5; dog.head.rotation.y = Math.sin(t * .8) * .4; p.g.scale.y = 1 + Math.sin(t * 2.2) * .004; },
+    walk(t, p = A, k = 7) { const a = Math.sin(t * k) * .55; p.legL.rotation.x = a; p.legR.rotation.x = -a; p.armL.rotation.x = -a * .8; p.armR.rotation.x = a * .8; p.g.position.y = Math.abs(Math.cos(t * k)) * .03; },
+    dogwalk(t) { dog.position.y = Math.abs(Math.sin(t * 9)) * .05; dog.tail.rotation.z = Math.sin(t * 14) * .5; },
+    explode(e) { for (const p of parts) p.g.position.z = p.z + p.off * e * .85; },
+    lay(e) { for (const p of parts) { p.g.position.set(p.fx * e, p.fy * e, p.z * (1 - e)); } },
+    pr(t, P = 6, a = .1, b = .84) { return ease(clamp((t / P - a) / (b - a))); },
+    draw(w, h) { if (cam === persp) { persp.aspect = w / h; persp.updateProjectionMatrix(); } else { const a = w / h; orth.left = -osize * a / 2; orth.right = osize * a / 2; orth.top = osize / 2; orth.bottom = -osize / 2; orth.updateProjectionMatrix(); } R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h); R.setScissorTest(true); R.render(scene, cam); }
+  };
+  return S;
+}

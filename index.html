@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visual shot encyclopedia</title>
+<meta name="claude:search" content="An encyclopedia of camera and animation words, each with a small moving 3D or drawn example, a plain definition, when to use it and wording to copy into an AI image or video prompt. Covers shot sizes, angles, isometric and exploded views, camera moves, lenses, light, composition, animation and transitions. Includes a shot mixer, scenes that combine several views and a name-that-shot quiz. Like a cinematography glossary or shot list reference.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1b20);--ink:light-dark(#17252b,#eaf2f3);--mute:light-dark(#4f626a,#a5b8be);--line:light-dark(#d5dee1,#2b4048);--soft:light-dark(#eef4f5,#152930);--red:light-dark(#d23820,#ff7d68);--field:#0e4a56;--yel:#ffc219}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,52px)}h2{font-size:clamp(30px,3.6vw,40px)}h3{font-size:25px}p{margin:0;max-width:68ch}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+button,select,input{font:inherit;font-size:16px;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+canvas{display:block;width:100%;aspect-ratio:16/9;background:#a6dcec}
+.btn{min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:var(--red);color:light-dark(#fff,#1a0b08);font-weight:600}
+.btn.q{background:none;border:1.5px solid currentColor;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hero{background:var(--field);color:#fff}.hero p.l{margin:10px 0 22px;font-size:18px;color:#d5e9ec}
+.jump{display:flex;flex-wrap:wrap;gap:4px 22px;margin:-8px 0 16px}.jump a{color:#fff;padding:9px 0;font-weight:500;text-underline-offset:4px}
+.mix{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:26px;align-items:start}
+.find{position:relative;border-radius:8px;overflow:hidden}
+.find::after{content:"";position:absolute;inset:4%;pointer-events:none;--c:#fff;--l:26px;background:linear-gradient(var(--c),var(--c)) 0 0/var(--l) 2px,linear-gradient(var(--c),var(--c)) 0 0/2px var(--l),linear-gradient(var(--c),var(--c)) 100% 0/var(--l) 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px var(--l),linear-gradient(var(--c),var(--c)) 0 100%/var(--l) 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px var(--l),linear-gradient(var(--c),var(--c)) 100% 100%/var(--l) 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px var(--l);background-repeat:no-repeat}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.ctl label{font-weight:500;font-size:15px;color:#d5e9ec}.ctl .w{grid-column:1/-1}
+.ctl select,.ctl input{display:block;width:100%;height:44px;margin-top:4px;padding:0 10px;border:0;border-radius:6px;background:#fff;color:#17252b}
+.out{margin-top:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 20px;align-items:center;border-top:1px solid #ffffff40;padding-top:18px}
+.out output{font-size:19px;line-height:1.45;max-width:80ch}.row{display:flex;flex-wrap:wrap;gap:10px}
+.hero .btn{background:var(--yel);color:#17252b}.hero .btn.q{background:none;color:#fff}
+@media(max-width:860px){.mix,.out{grid-template-columns:minmax(0,1fr);gap:18px}}
+</style>
+<header class="band hero"><div class="in">
+<h1>Visual shot encyclopedia</h1>
+<p class="l">Learn what each view, camera move and animation is called, see it moving, and copy the words into your prompt. Start by mixing a shot.</p>
+<nav class="jump" aria-label="Sections"><a href="#combine">Combine views</a><a href="#library">Browse all examples</a><a href="#practice">Test yourself</a><a href="#prompts">Write the prompt</a><a href="#more">Books and sites</a></nav>
+<div class="mix"><div class="find"><canvas id="mixCv" role="img" aria-label="Live preview of the shot you have mixed"></canvas></div>
+<div class="ctl" id="ctl">
+<label>Shot size<select id="m-size"></select></label><label>Angle<select id="m-angle"></select></label>
+<label>Camera move<select id="m-move"></select></label><label>Light<select id="m-light"></select></label>
+<label class="w">Subject<input id="m-sub" autocomplete="off" value="a courier in a yellow raincoat"></label>
+<label class="w">Place<input id="m-place" autocomplete="off" value="on a colourful city street"></label>
+<label class="w">Style<input id="m-style" autocomplete="off" value="cinematic, photorealistic"></label>
+<div class="w row"><button class="btn q" id="rnd">Surprise me</button></div>
+</div></div>
+<div class="out"><output id="mixOut" for="m-size m-angle m-move m-light m-sub m-place m-style"></output><button class="btn" data-copy="#mixOut">Copy prompt</button></div>
+</div></header>
+
+<style>
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.tabs button{min-height:44px;padding:6px 16px;border-radius:6px;border:1.5px solid var(--line);background:none;font-weight:500}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.play{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start;margin-top:16px}.play canvas,.quiz canvas{border-radius:8px}
+#shots{list-style:none;margin:0;padding:0}#shots button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 0;position:relative}#shots b{display:block;font-weight:600}#shots span{color:var(--mute)}
+#shots i{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--red)}#shots [aria-current=true] b{color:var(--red)}
+.pre{white-space:pre-line;background:var(--soft);border-radius:8px;padding:18px 20px;margin-top:22px;max-width:none}.pre+.btn,.pre+.row{margin-top:12px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:24px 34px;margin-top:34px;padding-top:26px;border-top:2px solid var(--ink)}.rules h3{font-size:23px;margin-bottom:5px}
+@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr);gap:12px}}
+</style>
+<section class="band" id="combine"><div class="in">
+<h2>Combine views into one scene</h2>
+<p style="margin-top:8px">Each shot should answer one question the viewer has. Pick a scene to see how different views work together, or select a shot to jump to it.</p>
+<div class="tabs" id="recT"></div><p id="recW"></p>
+<div class="play"><canvas id="recCv" role="img" aria-label="The scene playing shot by shot"></canvas><ol id="shots"></ol></div>
+<p class="pre" id="recP"></p><button class="btn" data-copy="#recP">Copy scene prompt</button>
+<div class="rules">
+<div><h3>Change enough between shots</h3><p>If two shots of the same thing look almost alike, the cut feels like a mistake. Change the shot size clearly, or move the camera at least 30 degrees round.</p></div>
+<div><h3>Keep something the same</h3><p>Repeat the same words for the character, clothes, place and light in every shot. AI tools treat each shot as new unless you do.</p></div>
+<div><h3>Give each shot one job</h3><p>One subject, one action and one camera move. If a prompt asks for a pan, a zoom and an orbit together, tools often blur them.</p></div>
+<div><h3>Stay on one side</h3><p>Draw a line between two people, or along the way someone is walking. Keep the camera on one side of it so left and right never swap.</p></div>
+<div><h3>Mix wide, medium and close</h3><p>Wide shows where, medium shows what is happening and close shows why it matters. Most scenes need all three.</p></div>
+<div><h3>Make a picture first</h3><p>Agree a storyboard grid or turnaround sheet as still images, then turn each panel into video using it as the reference.</p></div>
+</div></div></section>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line);padding:10px max(4vw,16px)}.bar .in{display:flex;gap:12px;align-items:center}
+#q{flex:0 1 210px;height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg)}
+.chips{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}.chips button{flex:none;min-height:44px;padding:4px 12px;border:0;border-radius:6px;background:none;font-weight:500;white-space:nowrap}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#lib section{padding-top:34px}#lib section>p{margin:6px 0 20px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:34px 26px}
+article{display:flex;flex-direction:column;gap:7px}article .pic{padding:0;border:0;background:none;border-radius:8px;overflow:hidden;display:block;width:100%;margin-bottom:5px}
+.aka{color:var(--mute);font-size:15px;margin-top:-3px}article b{font-weight:600}.mixup{border-left:3px solid var(--red);padding-left:10px;font-size:16px}
+.say{margin-top:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--soft);border-radius:6px;padding:8px 8px 8px 12px;font-size:16px;line-height:1.4}.say button{min-height:44px;padding:0 12px;border:0;border-radius:6px;background:none;color:var(--red);font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:640px){html{scroll-padding-top:128px}.bar .in{flex-wrap:wrap;gap:6px}#q{flex:1 1 60%}.chips{flex:1 0 100%;order:3}}
+</style>
+<div id="library"><div class="bar"><div class="in"><input id="q" type="search" placeholder="Search, e.g. zoom" aria-label="Search the encyclopedia"><div class="chips" id="chips"></div><button class="btn q" id="pause">Pause all</button></div></div>
+<main class="band" style="padding-top:20px"><div class="in">
+<p>Every camera example films the same street and the same courier, so you can compare one term with another. On the small maps, yellow is the subject and white is the camera. Select a picture to enlarge it and step through it slowly.</p>
+<p id="note" hidden style="margin-top:14px;font-weight:600"></p>
+<div id="lib"></div><p id="none" hidden style="padding:40px 0">Nothing matches that search. Try a shorter word, such as “light” or “side”.</p>
+</div></main></div>
+
+<style>
+.prac{background:var(--yel);color:#17252b}.prac .btn{background:#17252b;color:#fff}.quiz{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;margin-top:20px}
+#opts{display:grid;gap:8px;align-content:start}#opts button{min-height:50px;padding:8px 14px;text-align:left;border:1.5px solid #17252b;border-radius:6px;background:none;font-weight:600}#opts .y{background:#0e4a56;color:#fff}#opts .n{background:#fff;text-decoration:line-through}
+#fb{min-height:3em;margin:12px 0}
+@media(max-width:860px){.quiz{grid-template-columns:minmax(0,1fr);gap:14px}}
+</style>
+<section class="band prac" id="practice"><div class="in">
+<h2>Name that shot</h2><p style="margin-top:8px">Watch the clip and choose its name. When you can do this quickly, you can describe almost any picture you like.</p>
+<div class="quiz"><canvas id="quizCv" role="img" aria-label="Mystery shot"></canvas><div><div id="opts"></div><p id="fb" aria-live="polite"></p><div class="row"><button class="btn" id="next">Next shot</button></div></div></div>
+</div></section>
+
+<style>
+.order{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:3px;margin:20px 0 34px;padding:0;list-style:none}.order li{background:var(--field);color:#fff;padding:14px;font-size:15.5px;line-height:1.35}.order b{display:block;font:700 22px/1.1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;margin-bottom:4px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:30px}.three>div{display:flex;flex-direction:column}.three .pre{margin:12px 0;flex:1}.three .btn{align-self:start}
+.refs{margin:16px 0 0;padding:0;list-style:none}.refs li{padding:12px 0;border-top:1px solid var(--line);max-width:80ch}.refs a{color:var(--red);font-weight:600}
+</style>
+<section class="band" id="prompts"><div class="in">
+<h2>Turn what you see into a prompt</h2><p style="margin-top:8px">Describe a picture in this order and you will rarely leave anything out.</p>
+<ol class="order"><li><b>Shot size</b>How close?</li><li><b>Subject</b>Who or what, doing what?</li><li><b>Place</b>Where and when?</li><li><b>Angle</b>From where?</li><li><b>Move</b>What does the camera do?</li><li><b>Light</b>From which side, how hard?</li><li><b>Style</b>Photo, clay, ink, flat?</li></ol>
+<div class="three">
+<div><h3>Compare your description</h3><p class="pre" id="p1">I have attached a picture I like, and my own description of it is below. Describe the same picture in professional terms: shot size, angle, lens, composition, light, colour and style. Then list the words you used that I did not, with a one-line meaning for each.
+
+My description:</p><button class="btn" data-copy="#p1">Copy</button></div>
+<div><h3>Make the AI ask first</h3><p class="pre" id="p2">I want to make this visual: [your idea]. Before you write a prompt, ask me five short questions, one at a time, about what I have not decided yet. After my answers, write the prompt in this order: shot size, subject, place, angle, camera move, light, style.</p><button class="btn" data-copy="#p2">Copy</button></div>
+<div><h3>Get past the first idea</h3><p class="pre" id="p3">Give me three very different ways to show this: [your idea]. Change the view, the camera move and the light each time, not only the colours. For each one, say in a sentence what the viewer will feel and why that view does it.</p><button class="btn" data-copy="#p3">Copy</button></div>
+</div>
+<p style="margin-top:26px">If a tool ignores a camera term, describe what the viewer would see. For example, swap “top-down view” for “we see only the top of the yellow hood and its shadow on the road”.</p>
+</div></section>
+<section class="band" id="more" style="background:var(--soft)"><div class="in"><h2>Where to go next</h2><ul class="refs">
+<li><a href="https://eyecannndy.com/" target="_blank" rel="noopener">Eyecandy</a>: thousands of GIFs from real films and adverts, sorted by technique.</li>
+<li><a href="https://www.studiobinder.com/blog/ultimate-guide-to-camera-shots/" target="_blank" rel="noopener">StudioBinder’s guide to camera shots</a>: free, with examples from well-known films.</li>
+<li><b>Grammar of the Shot</b> by Christopher Bowen: a beginner’s reference on shots and how they fit together.</li>
+<li><b>The Filmmaker’s Eye</b> by Gustavo Mercado: one shot type at a time, each explained through a film still.</li>
+<li><b>The Animator’s Survival Kit</b> by Richard Williams: a widely used book on timing, spacing and movement.</li>
+</ul></div></section>
+
+<style>
+dialog{width:min(1080px,94vw);max-height:94vh;border:0;border-radius:10px;padding:0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#081418d9}dialog .b{padding:16px 20px 20px;display:grid;gap:10px}.scr{display:flex;gap:12px;align-items:center}.scr input{flex:1;height:44px;accent-color:var(--red)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;background:#17252b;color:#fff;padding:11px 20px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}#toast.on{opacity:1}
+</style>
+<dialog id="big" aria-labelledby="bigN"><canvas id="bigCv"></canvas><div class="b"><div class="scr"><button class="btn q" id="bigP">Pause</button><input type="range" id="bigR" min="0" max="1000" value="0" aria-label="Step through the clip"><button class="btn" id="bigX">Close</button></div><h3 id="bigN"></h3><p id="bigD"></p></div></dialog>
+<div id="toast" role="status"></div>
+<script src="entries.js"></script><script src="app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" onerror="window.no3d=1"></script><script src="set.js"></script><script>start3d()</script>
+</body></html>
