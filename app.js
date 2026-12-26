@@ -6,29 +6,40 @@ let playing = !calm, clock = 0;
 
 /* ---------- mixer ---------- */
 const MIX = {
-  size: { ews: ['Extreme wide', 'Extreme wide shot', 13, 3.6], ws: ['Wide, full body', 'Wide full-body shot', 2.5, .95], ms: ['Medium', 'Medium shot from the waist up', 1.05, 1.28], mcu: ['Medium close-up', 'Medium close-up', .74, 1.42], cu: ['Close-up', 'Close-up of the face', .47, 1.53] },
+  size: { ews: ['Extreme wide', 'Extreme wide shot', 13, 3.6], ws: ['Wide, full subject', 'Wide full-body shot', 2.5, .95], ms: ['Medium', 'Medium shot from the waist up', 1.05, 1.28], mcu: ['Medium close-up', 'Medium close-up', .74, 1.42], cu: ['Close-up', 'Close-up of the face', .47, 1.53] },
   angle: { eye: ['Eye level', 'eye-level angle', 8, 1], low: ['Low angle', 'low angle looking up', 6, -24], high: ['High angle', 'high angle looking down', 6, 42], top: ['Top-down', 'top-down overhead view, camera pointing straight down', 0, 90], dutch: ['Dutch angle', 'Dutch angle with a tilted horizon', 10, -4, 18], tq: ['Three-quarter', 'three-quarter view', 45, 6], profile: ['Profile', 'profile side view', 90, 0], behind: ['From behind', 'seen from behind', 180, 5] },
   move: { static: ['Static', 'static locked-off camera'], push: ['Push in', 'slow push in'], pull: ['Pull out', 'slow pull out'], orbit: ['Orbit', 'camera orbits around the subject'], pan: ['Pan', 'slow pan from left to right'], truck: ['Truck', 'camera trucks sideways'], crane: ['Crane up', 'crane shot rising up and away'], dzoom: ['Dolly zoom', 'dolly zoom, subject stays the same size while the background stretches'], hand: ['Handheld', 'subtle handheld shake'] },
+  on: { person: ['A person'], product: ['A product'], car: ['A car'] },
   light: { day: ['Daylight', 'bright daylight'], golden: ['Golden hour', 'golden hour, low warm sun and long shadows'], night: ['Neon night', 'night, lit by pink and cyan neon'], silh: ['Silhouette', 'backlit silhouette against a bright sky'] }
 };
-const mx = { size: 'ws', angle: 'low', move: 'orbit', light: 'golden' };
+const mx = { on: 'person', size: 'ws', angle: 'low', move: 'orbit', light: 'golden' };
+/* product and car framing: height in frame, height to aim at, how far to aim from the middle towards the near side */
+const OBJ = {
+  person: { sub: 'a courier in a yellow raincoat', place: 'on a colourful city street' },
+  product: { sub: 'a small retro film camera', place: 'on a round plinth in a peach studio', half: [.85, .8], ews: [7.5, 1.7, 0], ws: [2.25, .72, 0], ms: [1.4, .78, .5], mcu: [.95, .8, .8], cu: [.55, .78, 1] },
+  car: { sub: 'a red two-door sports car', place: 'on a colourful city street', half: [.88, 2.1], ews: [11.5, 2.8, 0], ws: [2.9, .74, 0], ms: [1.9, .74, .5], mcu: [1.25, .72, .8], cu: [.72, .68, 1] }
+}, OSAY = { ews: 'Extreme wide shot', ws: 'Full shot', ms: 'Medium shot', mcu: 'Medium close-up', cu: 'Close-up detail' };
+function setOn(v) { const was = OBJ[mx.on]; mx.on = v; for (const k of ['sub', 'place']) { const i = $('#m-' + k); if (!i.value.trim() || i.value === was[k]) i.value = OBJ[v][k]; } }
 for (const k in MIX) $('#m-' + k).innerHTML = Object.entries(MIX[k]).map(([v, a]) => `<option value="${v}">${a[0]}</option>`).join('');
-function mixText() { for (const k in mx) $('#m-' + k).value = mx[k]; const v = i => $('#m-' + i).value.trim(); $('#mixOut').textContent = `${MIX.size[mx.size][1]} of ${v('sub') || 'the subject'}${v('place') ? ' ' + v('place') : ''}, ${MIX.angle[mx.angle][1]}, ${MIX.move[mx.move][1]}, ${MIX.light[mx.light][1]}${v('style') ? ', ' + v('style') : ''}.`; }
-$('#ctl').addEventListener('input', ev => { const k = ev.target.id.slice(2); if (k in mx) { mx[k] = ev.target.value; mixV.t0 = clock; } mixText(); mixV.done = 0; });
-$('#rnd').onclick = () => { for (const k in MIX) { const o = Object.keys(MIX[k]).filter(v => v !== mx[k]); mx[k] = o[Math.random() * o.length | 0]; } mixV.t0 = clock; mixV.done = 0; mixText(); };
+function mixText() { for (const k in mx) $('#m-' + k).value = mx[k]; const v = i => $('#m-' + i).value.trim(); $('#mixOut').textContent = `${mx.on === 'person' ? MIX.size[mx.size][1] : OSAY[mx.size]} of ${v('sub') || 'the subject'}${v('place') ? ' ' + v('place') : ''}, ${MIX.angle[mx.angle][1]}, ${MIX.move[mx.move][1]}, ${MIX.light[mx.light][1]}${v('style') ? ', ' + v('style') : ''}.`; }
+$('#ctl').addEventListener('input', ev => { const k = ev.target.id.slice(2); if (k in mx) { if (k === 'on') setOn(ev.target.value); else mx[k] = ev.target.value; mixV.t0 = clock; } mixText(); mixV.done = 0; });
+$('#rnd').onclick = () => { for (const k in MIX) if (k !== 'on') { const o = Object.keys(MIX[k]).filter(v => v !== mx[k]); mx[k] = o[Math.random() * o.length | 0]; } mixV.t0 = clock; mixV.done = 0; mixText(); };
 const mixE = { P: 8, still: .1, f(t) {
-  const [, , H, Y] = MIX.size[mx.size], [, , AZ, EL, RO = 0] = MIX.angle[mx.angle], p = S.pr(t, 8, .06, .9); let az = AZ, el = EL, h = H, y = Y, x = 0, roll = RO, fov = 38, yaw = 0;
-  if (mx.light === 'silh') { S.amb('#40283a', '#1a0c14', .35); S.key.intensity = .25; S.sky('#ffb877'); } else S.lit(mx.light); S.idle(t);
+  const ob = mx.on === 'person' ? null : OBJ[mx.on], [H, Y] = ob ? ob[mx.size] : MIX.size[mx.size].slice(2), [, , AZ, EL, RO = 0] = MIX.angle[mx.angle], p = S.pr(t, 8, .06, .9); let az = AZ, el = EL, h = H, y = Y, x = 0, roll = RO, fov = 38, yaw = 0;
+  if (mx.on === 'product') { pd(); S.podium.visible = true; }
+  if (mx.light === 'silh') { S.amb('#40283a', '#1a0c14', .35); S.key.intensity = .25; S.sky('#ffb877'); S.CM.paint.envMapIntensity = S.CM.glass.envMapIntensity = .04; } else if (mx.light !== 'day' || mx.on !== 'product') S.lit(mx.light); S.idle(t); if (mx.on === 'car') S.showCar(mx.light === 'day' ? 0 : 1.6);
+  if (mx.on === 'car' && mx.size === 'ws') h *= el > 60 ? 1.75 : el > 30 ? 1.3 : 1;
   if (mx.move === 'push') h *= S.lerp(1.6, .85, p); if (mx.move === 'pull') h *= S.lerp(.8, 2.1, p); if (mx.move === 'orbit') az += t / 8 * 360; if (mx.move === 'pan') yaw = S.lerp(17, -17, p); if (mx.move === 'truck') x = S.lerp(-.55, .55, p) * h; if (mx.move === 'crane') { el = Math.min(88, el + 34 * p); h *= S.lerp(1, 2.4, p); } if (mx.move === 'dzoom') fov = S.lerp(12, 84, p);
   if (mx.move === 'hand') { yaw = Math.sin(t * 2.3) * .8 + Math.sin(t * 5.1) * .5; y += Math.sin(t * 3.7) * .012 * h; roll += Math.sin(t * 1.9) * 1.3; }
-  const r = S.rad(az); S.look(az, el, h, y, { fov, roll, x: x * Math.cos(r), z: -x * Math.sin(r) }); if (yaw) S.cam.rotateOnWorldAxis(new S.T.Vector3(0, 1, 0), S.rad(yaw));
+  const r = S.rad(az), near = ob ? ob[mx.size][2] * (el > 60 ? .4 : 1) : 0, hx = ob ? ob.half[0] * near * Math.sin(r) : 0, hz = ob ? ob.half[1] * near * Math.cos(r) : 0; if (ob && Math.cos(r) < 0 && h > 2.6) S.props.visible = false;
+  S.look(az, el, h, y, { fov, roll, x: x * Math.cos(r) + hx, z: -x * Math.sin(r) + hz }); if (yaw) S.cam.rotateOnWorldAxis(new S.T.Vector3(0, 1, 0), S.rad(yaw));
 } };
 
 /* ---------- cards ---------- */
-$('#lib').innerHTML = CATS.map(([c, n, d]) => `<section id="${c}" data-c="${c}"><h2>${n}</h2><p>${d}</p><div class="grid">${E.filter(v => v.cat === c).map(v => `<article id="e-${v.id}"><button class="pic" data-big="${v.id}" aria-label="Enlarge ${esc(v.name)}"><canvas data-e="${v.id}"></canvas></button><h3>${esc(v.name)}</h3>${v.aka ? `<p class="aka">Also: ${esc(v.aka)}</p>` : ''}<p>${esc(v.def)}</p><p><b>Good for:</b> ${esc(v.use)}</p>${v.mix ? `<p class="mixup">${esc(v.mix)}</p>` : ''}<div class="say"><span id="s-${v.id}">${esc(v.say)}</span><button data-copy="#s-${v.id}" aria-label="Copy the words for ${esc(v.name)}">Copy</button></div></article>`).join('')}</div></section>`).join('');
+$('#lib').innerHTML = CATS.map(([c, n, d]) => `<section id="${c}" data-c="${c}"><h2>${n}</h2><p>${d}</p><div class="grid">${E.filter(v => v.cat === c).map(v => `<article id="e-${v.id}"><button class="pic" data-big="${v.id}" aria-label="Enlarge ${esc(v.name)}"><canvas data-e="${v.id}"></canvas></button><h3>${esc(v.name)}</h3>${v.aka ? `<p class="aka">Also: ${esc(v.aka)}</p>` : ''}${v.def ? `<p>${esc(v.def)}</p><p><b>Good for:</b> ${esc(v.use)}</p>` : `<p class="aka">Uses: ${esc(v.terms)}</p>`}${v.mix ? `<p class="mixup">${esc(v.mix)}</p>` : ''}<div class="say"><span id="s-${v.id}">${esc(v.say)}</span><button data-copy="#s-${v.id}" aria-label="Copy the words for ${esc(v.name)}">Copy</button></div></article>`).join('')}</div></section>`).join('');
 $('#chips').innerHTML = [['', 'All ' + E.length], ...CATS].map(([c, n]) => `<button data-cat="${c}" aria-pressed="${!c}">${n}</button>`).join('');
 let cur = '';
-function filter(jump) { const q = $('#q').value.trim().toLowerCase(); let n = 0; document.querySelectorAll('#lib section').forEach(s => { let k = 0; s.querySelectorAll('article').forEach(a => { const v = byId[a.id.slice(2)], ok = (!cur || v.cat === cur) && (!q || [v.name, v.aka, v.def, v.use, v.say, v.mix || ""].join(' ').toLowerCase().includes(q)); a.hidden = !ok; k += ok; }); s.hidden = !k; n += k; }); $('#none').hidden = n > 0; document.querySelectorAll('#chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === cur)); if (jump) $('main').scrollIntoView({ block: 'start' }); }
+function filter(jump) { const q = $('#q').value.trim().toLowerCase(); let n = 0; document.querySelectorAll('#lib section').forEach(s => { let k = 0; s.querySelectorAll('article').forEach(a => { const v = byId[a.id.slice(2)], ok = (!cur || v.cat === cur) && (!q || [v.name, v.aka, v.def, v.use, v.say, v.mix, v.terms].join(' ').toLowerCase().includes(q)); a.hidden = !ok; k += ok; }); s.hidden = !k; n += k; }); $('#none').hidden = n > 0; document.querySelectorAll('#chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === cur)); if (jump) $('main').scrollIntoView({ block: 'start' }); }
 $('#q').oninput = () => filter(); $('#chips').onclick = ev => { const b = ev.target.closest('button'); if (b) { cur = b.dataset.cat; filter(1); } };
 
 /* ---------- copy ---------- */
@@ -43,7 +54,7 @@ function shot(x, G, fn, t, o = {}) {
   x.save(); if (o.clip) { x.beginPath(); o.clip(x); x.clip(); } x.globalAlpha = o.a ?? 1; let src = S.R.domElement, sy = S.H - h, sw = w, sh = h;
   const k = o.blur ? 1 + (o.blur - 1) * h / 330 : 1; if (k > 1.15) [src, sy, sw, sh] = blurred(w, h, k);
   if (o.mask) { const [c, q] = tmp(20, w, h); q.drawImage(src, 0, sy, sw, sh, 0, 0, w, h); const g = q.createLinearGradient(0, 0, 0, h); o.mask.forEach(([a, b]) => g.addColorStop(a, `rgba(0,0,0,${b})`)); q.globalCompositeOperation = 'destination-in'; q.fillStyle = g; q.fillRect(0, 0, w, h); src = c; sy = 0; sw = w; sh = h; }
-  if (o.smear > 3) for (let i = 0; i < 18; i++) { x.globalAlpha = 1 / (i + 1); x.drawImage(src, 0, sy, sw, sh, X + (i / 17 - .5) * o.smear, Y, w, h); } else x.drawImage(src, 0, sy, sw, sh, X, Y, w, h);
+  if (o.smear > 3) for (let i = 0; i < 18; i++) { x.globalAlpha = 1 / (i + 1); x.drawImage(src, 0, sy, sw, sh, X + (i / 17 - 1) * o.smear, Y, w + o.smear, h); } else x.drawImage(src, 0, sy, sw, sh, X, Y, w, h);
   x.restore();
 }
 /* the little map: samples the example's own camera path, so it can never disagree with the picture */
@@ -83,7 +94,7 @@ $('#next').onclick = () => { delete $('#opts').dataset.k; ask(); }; ask();
 
 /* ---------- enlarge ---------- */
 const dlg = $('#big'), bigV = { cv: $('#bigCv'), x: $('#bigCv').getContext('2d'), max: 1280 }; let big = null, bt = 0, bplay = true;
-$('#lib').addEventListener('click', ev => { const b = ev.target.closest('[data-big]'); if (!b || !S) return; big = byId[b.dataset.big]; bigV.path = null; bt = 0; bplay = !calm; $('#bigP').textContent = bplay ? 'Pause' : 'Play'; $('#bigN').textContent = big.name; $('#bigD').textContent = big.def; dlg.showModal(); film(bigV, 0, big); });
+$('#lib').addEventListener('click', ev => { const b = ev.target.closest('[data-big]'); if (!b || !S) return; big = byId[b.dataset.big]; bigV.path = null; bt = 0; bplay = !calm; $('#bigP').textContent = bplay ? 'Pause' : 'Play'; $('#bigN').textContent = big.name; $('#bigD').textContent = big.def || big.say; dlg.showModal(); film(bigV, 0, big); });
 $('#bigX').onclick = () => dlg.close(); dlg.addEventListener('close', () => { big = null; views.forEach(v => v.done = 0); }); dlg.onclick = ev => { if (ev.target === dlg) dlg.close(); };
 $('#bigP').onclick = () => { bplay = !bplay; $('#bigP').textContent = bplay ? 'Pause' : 'Play'; }; $('#bigR').oninput = ev => { bplay = false; $('#bigP').textContent = 'Play'; bt = ev.target.value / 1000 * big.P * .999; film(bigV, bt, big); };
 const setPause = () => $('#pause').textContent = playing ? 'Pause all' : 'Play all'; $('#pause').onclick = () => { playing = !playing; setPause(); }; setPause();

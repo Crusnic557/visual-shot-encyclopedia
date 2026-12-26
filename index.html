@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Visual shot encyclopedia</title>
-<meta name="claude:search" content="An encyclopedia of camera and animation words, each with a small moving 3D or drawn example, a plain definition, when to use it and wording to copy into an AI image or video prompt. Covers shot sizes, angles, isometric and exploded views, camera moves, lenses, light, composition, animation and transitions. Includes a shot mixer, scenes that combine several views and a name-that-shot quiz. Like a cinematography glossary or shot list reference.">
+<meta name="claude:search" content="An encyclopedia of camera and animation words, each with a small moving 3D or drawn example of a person, a product or a car, a plain definition, when to use it and wording to copy into an AI image or video prompt. Covers shot sizes, angles, isometric and exploded views, camera moves, lenses, light, composition, animation and transitions. Includes a shot mixer, scenes that combine several views and a name-that-shot quiz. Like a cinematography glossary or shot list reference.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -27,7 +27,7 @@ canvas{display:block;width:100%;aspect-ratio:16/9;background:#a6dcec}
 .mix{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:26px;align-items:start}
 .find{position:relative;border-radius:8px;overflow:hidden}
 .find::after{content:"";position:absolute;inset:4%;pointer-events:none;--c:#fff;--l:26px;background:linear-gradient(var(--c),var(--c)) 0 0/var(--l) 2px,linear-gradient(var(--c),var(--c)) 0 0/2px var(--l),linear-gradient(var(--c),var(--c)) 100% 0/var(--l) 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px var(--l),linear-gradient(var(--c),var(--c)) 0 100%/var(--l) 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px var(--l),linear-gradient(var(--c),var(--c)) 100% 100%/var(--l) 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px var(--l);background-repeat:no-repeat}
-.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.ctl label{font-weight:500;font-size:15px;color:#d5e9ec}.ctl .w{grid-column:1/-1}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.ctl label{font-weight:500;font-size:15px;color:#d5e9ec}.ctl .w{grid-column:1/-1}.ctl .end{align-self:end}.ctl .end .btn{width:100%}
 .ctl select,.ctl input{display:block;width:100%;height:44px;margin-top:4px;padding:0 10px;border:0;border-radius:6px;background:#fff;color:#17252b}
 .out{margin-top:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 20px;align-items:center;border-top:1px solid #ffffff40;padding-top:18px}
 .out output{font-size:19px;line-height:1.45;max-width:80ch}.row{display:flex;flex-wrap:wrap;gap:10px}
@@ -37,15 +37,15 @@ canvas{display:block;width:100%;aspect-ratio:16/9;background:#a6dcec}
 <header class="band hero"><div class="in">
 <h1>Visual shot encyclopedia</h1>
 <p class="l">Learn what each view, camera move and animation is called, see it moving, and copy the words into your prompt. Start by mixing a shot.</p>
-<nav class="jump" aria-label="Sections"><a href="#combine">Combine views</a><a href="#library">Browse all examples</a><a href="#practice">Test yourself</a><a href="#prompts">Write the prompt</a><a href="#more">Books and sites</a></nav>
+<nav class="jump" aria-label="Sections"><a href="#combine">Combine views</a><a href="#ex">What to type</a><a href="#library">Browse all examples</a><a href="#practice">Test yourself</a><a href="#prompts">Write the prompt</a><a href="#more">Books and sites</a></nav>
 <div class="mix"><div class="find"><canvas id="mixCv" role="img" aria-label="Live preview of the shot you have mixed"></canvas></div>
 <div class="ctl" id="ctl">
+<label>Show it with<select id="m-on"></select></label><div class="end"><button class="btn q" id="rnd">Surprise me</button></div>
 <label>Shot size<select id="m-size"></select></label><label>Angle<select id="m-angle"></select></label>
 <label>Camera move<select id="m-move"></select></label><label>Light<select id="m-light"></select></label>
 <label class="w">Subject<input id="m-sub" autocomplete="off" value="a courier in a yellow raincoat"></label>
 <label class="w">Place<input id="m-place" autocomplete="off" value="on a colourful city street"></label>
 <label class="w">Style<input id="m-style" autocomplete="off" value="cinematic, photorealistic"></label>
-<div class="w row"><button class="btn q" id="rnd">Surprise me</button></div>
 </div></div>
 <div class="out"><output id="mixOut" for="m-size m-angle m-move m-light m-sub m-place m-style"></output><button class="btn" data-copy="#mixOut">Copy prompt</button></div>
 </div></header>
@@ -88,7 +88,7 @@ article{display:flex;flex-direction:column;gap:7px}article .pic{padding:0;border
 </style>
 <div id="library"><div class="bar"><div class="in"><input id="q" type="search" placeholder="Search, e.g. zoom" aria-label="Search the encyclopedia"><div class="chips" id="chips"></div><button class="btn q" id="pause">Pause all</button></div></div>
 <main class="band" style="padding-top:20px"><div class="in">
-<p>Every camera example films the same street and the same courier, so you can compare one term with another. On the small maps, yellow is the subject and white is the camera. Select a picture to enlarge it and step through it slowly.</p>
+<p>Most camera examples film the same street and the same courier, so you can compare one term with another. On the small maps, yellow is the subject and white is the camera. Select a picture to enlarge it and step through it slowly.</p>
 <p id="note" hidden style="margin-top:14px;font-weight:600"></p>
 <div id="lib"></div><p id="none" hidden style="padding:40px 0">Nothing matches that search. Try a shorter word, such as “light” or “side”.</p>
 </div></main></div>
